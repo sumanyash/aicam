@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>Avyukta — Upload your photo</title>
+<style>
+  :root { --bg:#eef2f8; --card:#fff; --line:#e6e9f0; --txt:#1f2733; --dim:#6b7685;
+          --muted:#9aa4b2; --accent:#2563eb; --accent-weak:#eef4ff;
+          --green:#16a34a; --green-bg:#e9f9ef; --green-line:#bdebcb;
+          --red:#dc2626; --red-bg:#fef2f2; --amber:#b45309; --amber-bg:#fff7e6;
+          --shadow:0 1px 2px rgba(16,24,40,.05), 0 8px 28px rgba(16,24,40,.08); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--txt); min-height:100vh;
+         font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+         display:flex; align-items:flex-start; justify-content:center; padding:20px 14px 40px; }
+  .card { background:var(--card); width:100%; max-width:480px; border-radius:18px;
+          box-shadow:var(--shadow); overflow:hidden; }
+  .top { padding:18px 20px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:6px; }
+  .top .tag { color:var(--accent); font-weight:800; letter-spacing:.3px; }
+  .top .t { font-weight:600; color:var(--dim); font-size:13px; }
+  .body { padding:22px 20px 24px; }
+  .me { display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+  .me img, .me .ph { width:64px; height:64px; border-radius:50%; object-fit:cover; border:1px solid var(--line); }
+  .me .ph { background:var(--accent-weak); color:var(--accent); display:flex; align-items:center;
+            justify-content:center; font-size:22px; font-weight:700; }
+  .me .nm { font-size:20px; font-weight:700; }
+  .me .uid { color:var(--muted); font-size:12.5px; font-family:ui-monospace,Menlo,monospace; }
+  .pill { display:inline-block; margin-top:5px; padding:3px 11px; border-radius:999px; font-size:12px; font-weight:600; }
+  .pill.has { color:var(--green); background:var(--green-bg); border:1px solid var(--green-line); }
+  .pill.zero { color:var(--amber); background:var(--amber-bg); border:1px solid #f3dca6; }
+  .tips { background:#f7f9fc; border:1px solid var(--line); border-radius:12px; padding:12px 14px;
+          color:var(--dim); font-size:13px; margin-bottom:18px; }
+  .tips b { color:var(--txt); }
+  .tips ul { margin:6px 0 0; padding-left:18px; } .tips li { margin:2px 0; }
+  .btns { display:flex; gap:10px; margin-bottom:14px; }
+  .btn { flex:1; border:none; border-radius:12px; padding:14px; font-size:15px; font-weight:700;
+         cursor:pointer; text-align:center; }
+  .btn.sec { background:var(--accent-weak); color:var(--accent); border:1px solid #d7e5ff; }
+  .btn.primary { background:var(--accent); color:#fff; }
+  .btn.primary:disabled { opacity:.5; }
+  .previews { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .thumb { position:relative; width:70px; height:70px; border-radius:10px; overflow:hidden; border:1px solid var(--line); }
+  .thumb img { width:100%; height:100%; object-fit:cover; }
+  .thumb b { position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:50%;
+             background:var(--red); color:#fff; font-size:13px; display:flex; align-items:center;
+             justify-content:center; cursor:pointer; border:2px solid #fff; }
+  .msg { padding:12px 14px; border-radius:12px; font-size:14px; display:none; margin-bottom:6px; }
+  .msg.ok { background:var(--green-bg); border:1px solid var(--green-line); color:var(--green); display:block; }
+  .msg.err { background:var(--red-bg); border:1px solid #f6cfcf; color:var(--red); display:block; }
+  .foot { color:var(--muted); font-size:12px; text-align:center; margin-top:16px; }
+  .loading, .invalid { padding:40px 20px; text-align:center; color:var(--dim); }
+  .invalid h2 { color:var(--txt); }
+  input[type=file] { display:none; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="top"><span class="tag">AVYUKTA</span><span class="t">· Face Enrollment</span></div>
+    <div id="content"><div class="loading">Loading…</div></div>
+  </div>
+
+<script>
+const token = location.pathname.split('/').filter(Boolean).pop();
+const content = document.getElementById('content');
+let selected = [];   // {file, url}
+let info = null;
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function initials(n){ return (n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase(); }
+
+async function loadInfo(){
+  let r;
+  try { r = await fetch('/api/u/' + encodeURIComponent(token)); } catch { return invalid(); }
+  if(!r.ok) return invalid();
+  info = await r.json();
+  renderCard();
+}
+function invalid(){
+  content.innerHTML = `<div class="invalid"><h2>Link not valid</h2>
+    <p>This upload link is invalid or has expired. Please ask your admin for a new link.</p></div>`;
+}
+
+function renderCard(){
+  const av = info.image_url
+    ? `<img src="${esc(info.image_url)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'${initials(info.name)}'}))">`
+    : `<div class="ph">${initials(info.name)}</div>`;
+  const pill = info.photo_count>0
+    ? `<span class="pill has">✓ ${info.photo_count} photo${info.photo_count>1?'s':''} enrolled</span>`
+    : `<span class="pill zero">No photo yet</span>`;
+  content.innerHTML = `
+    <div class="body">
+      <div class="me">${av}<div><div class="nm">Hi, ${esc(info.name)}</div>
+        <div class="uid">${esc(info.user_id)}</div>${pill}</div></div>
+      <div class="tips"><b>Upload 3–5 clear photos of your face</b>
+        <ul><li>Look straight at the camera</li><li>Good light, full face visible</li>
+        <li>No mask or sunglasses</li></ul></div>
+      <div class="btns">
+        <button class="btn sec" id="bSelfie">📷 Take selfie</button>
+        <button class="btn sec" id="bPick">🖼 Choose photos</button>
+      </div>
+      <div class="previews" id="previews"></div>
+      <button class="btn primary" id="bUpload" disabled>Upload</button>
+      <div class="msg" id="msg"></div>
+      <div class="foot">Your photos are used only for office attendance face recognition.</div>
+      <input type="file" id="inSelfie" accept="image/*" capture="user">
+      <input type="file" id="inPick" accept="image/*" multiple>
+    </div>`;
+  document.getElementById('bSelfie').onclick = ()=>document.getElementById('inSelfie').click();
+  document.getElementById('bPick').onclick = ()=>document.getElementById('inPick').click();
+  document.getElementById('inSelfie').onchange = (e)=>addFiles(e.target.files);
+  document.getElementById('inPick').onchange = (e)=>addFiles(e.target.files);
+  document.getElementById('bUpload').onclick = doUpload;
+  renderPreviews();
+}
+
+function addFiles(fileList){
+  for(const f of fileList){ if(f.type.startsWith('image/')) selected.push({file:f, url:URL.createObjectURL(f)}); }
+  renderPreviews();
+}
+function renderPreviews(){
+  const wrap = document.getElementById('previews'); if(!wrap) return;
+  wrap.innerHTML = selected.map((s,i)=>`<div class="thumb"><img src="${s.url}"><b data-i="${i}">×</b></div>`).join('');
+  wrap.querySelectorAll('b[data-i]').forEach(b=> b.onclick = ()=>{ selected.splice(+b.getAttribute('data-i'),1); renderPreviews(); });
+  document.getElementById('bUpload').disabled = selected.length===0;
+}
+function flash(t, ok){ const m=document.getElementById('msg'); m.className='msg '+(ok?'ok':'err'); m.textContent=t; }
+
+async function doUpload(){
+  if(!selected.length) return;
+  const btn = document.getElementById('bUpload'); btn.disabled=true; btn.textContent='Uploading…';
+  const fd = new FormData();
+  selected.forEach(s=> fd.append('files', s.file));
+  let r;
+  try { r = await fetch('/api/u/'+encodeURIComponent(token)+'/photos', {method:'POST', body:fd}); }
+  catch { btn.disabled=false; btn.textContent='Upload'; return flash('Network error, try again.', false); }
+  btn.textContent='Upload';
+  if(r.ok){
+    const d = await r.json();
+    const failed = (d.results||[]).filter(x=>!x.ok);
+    selected = [];
+    await loadInfo();   // refresh count + clear previews
+    let t = `✓ ${d.added} photo(s) uploaded. Total: ${d.photo_count}.`;
+    if(failed.length) t += ` ${failed.length} skipped (no clear face).`;
+    flash(t, failed.length===0);
+  } else {
+    btn.disabled=false;
+    flash('Upload failed: ' + (await r.text()), false);
+  }
+}
+
+loadInfo();
+</script>
+</body>
+</html>

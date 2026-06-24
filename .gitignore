@@ -1,0 +1,12 @@
+.env
+.venv/
+data/embeddings.pkl
+data/*.pkl
+enroll/*/*.jpg
+enroll/*/*.jpeg
+enroll/*/*.png
+__pycache__/
+*.pyc
+*.log
+/tmp/
+.DS_Store

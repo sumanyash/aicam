@@ -1,0 +1,12 @@
+services:
+  vision:
+    build: .
+    ports:
+      - "8088:8088"
+    env_file: .env
+    volumes:
+      - ./enroll:/app/enroll
+      - ./data:/app/data
+      - ./config.yaml:/app/config.yaml
+      - ./web:/app/web
+    restart: unless-stopped

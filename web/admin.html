@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Avyukta Vision — Admin · Enrollment</title>
+<style>
+  :root {
+    --bg:#f5f7fb; --card:#ffffff; --line:#e6e9f0; --line2:#eef1f6;
+    --txt:#1f2733; --dim:#6b7685; --muted:#9aa4b2;
+    --accent:#2563eb; --accent-weak:#eef4ff;
+    --green:#16a34a; --green-bg:#e9f9ef; --green-line:#bdebcb;
+    --amber:#b45309; --amber-bg:#fff7e6; --amber-line:#f3dca6;
+    --red:#dc2626; --red-bg:#fef2f2; --red-line:#f6cfcf;
+    --shadow:0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.06);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt);
+         font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+  header { display:flex; align-items:center; gap:12px;
+           padding:16px max(24px, calc((100% - 1400px) / 2)); background:var(--card);
+           border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header h1 { font-size:17px; margin:0; font-weight:700; letter-spacing:.2px; }
+  header .tag { color:var(--accent); }
+  header .sub { color:var(--muted); font-size:12px; margin-left:2px; }
+  header a { margin-left:auto; color:var(--accent); text-decoration:none; font-size:13px; font-weight:600; }
+  .wrap { padding:24px max(24px, calc((100% - 1400px) / 2)) 40px; }
+
+  .msg { padding:12px 14px; border-radius:10px; margin-bottom:16px; font-size:13px; display:none; }
+  .msg.ok { background:var(--green-bg); border:1px solid var(--green-line); color:var(--green); display:block; }
+  .msg.err { background:var(--red-bg); border:1px solid var(--red-line); color:var(--red); display:block; }
+
+  .toolbar { display:flex; align-items:center; gap:14px; margin-bottom:18px; flex-wrap:wrap; }
+  .searchbox { position:relative; flex:1; min-width:240px; }
+  .searchbox svg { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--muted); }
+  .searchbox input { width:100%; padding:11px 14px 11px 38px; background:var(--card); color:var(--txt);
+    border:1px solid var(--line); border-radius:10px; font-size:14px; box-shadow:var(--shadow); }
+  .searchbox input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-weak); }
+  .summary { color:var(--dim); font-size:13px; white-space:nowrap; }
+  .summary b { color:var(--txt); }
+  select, button { font:inherit; }
+  select { padding:9px 12px; background:var(--card); color:var(--txt); border:1px solid var(--line);
+           border-radius:9px; font-size:13px; box-shadow:var(--shadow); cursor:pointer; }
+  button { border:none; border-radius:9px; padding:9px 15px; font-size:13px; font-weight:600; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; }
+  button.primary:hover { background:#1d4fd0; }
+  button.ghost { background:var(--card); color:var(--dim); border:1px solid var(--line); box-shadow:var(--shadow); }
+  button.ghost:hover { color:var(--txt); border-color:var(--muted); }
+  button.danger { background:var(--card); color:var(--red); border:1px solid var(--red-line); }
+  button.danger:hover { background:var(--red-bg); }
+  button:disabled { opacity:.55; cursor:default; }
+
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); overflow:hidden; }
+  table { width:100%; border-collapse:collapse; }
+  th,td { text-align:left; padding:14px 18px; border-bottom:1px solid var(--line2); vertical-align:middle; }
+  thead th { color:var(--dim); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.5px;
+             background:#fafbfd; }
+  tbody tr:last-child td { border-bottom:none; }
+  tbody tr:hover { background:#fafbfe; }
+  .who { display:flex; align-items:center; gap:12px; }
+  .av { width:42px; height:42px; border-radius:50%; object-fit:cover; background:#eef1f6;
+        border:1px solid var(--line); display:block; }
+  .av.ph { display:flex; align-items:center; justify-content:center; color:var(--accent);
+           font-size:15px; font-weight:700; background:var(--accent-weak); }
+  .nm { font-weight:600; }
+  .nm .uid { display:block; color:var(--muted); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11.5px; font-weight:400; margin-top:1px; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--muted); margin-right:6px; vertical-align:middle; }
+  .dot.on { background:var(--green); box-shadow:0 0 0 3px var(--green-bg); }
+  .dept { color:var(--dim); }
+  .count { display:inline-block; min-width:26px; text-align:center; padding:3px 10px; border-radius:999px; font-weight:600; font-size:12px; }
+  .count.has { color:var(--green); background:var(--green-bg); border:1px solid var(--green-line); }
+  .count.zero { color:var(--amber); background:var(--amber-bg); border:1px solid var(--amber-line); }
+  .actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .filebtn { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:9px;
+             padding:8px 13px; font-size:13px; font-weight:600; cursor:pointer; box-shadow:var(--shadow); }
+  .filebtn:hover { border-color:var(--muted); }
+  .fname { color:var(--muted); font-size:12px; max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .pager { display:flex; align-items:center; gap:10px; padding:16px 18px; flex-wrap:wrap; border-top:1px solid var(--line2); }
+  .pager .pages { display:flex; gap:6px; flex-wrap:wrap; }
+  .pager .pg { min-width:34px; height:34px; padding:0 8px; border:1px solid var(--line); background:var(--card);
+               border-radius:8px; color:var(--txt); font-weight:600; }
+  .pager .pg.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .pager .pg:disabled { opacity:.45; }
+  .pager .right { margin-left:auto; display:flex; align-items:center; gap:10px; color:var(--dim); font-size:13px; }
+  .empty { color:var(--dim); padding:28px; text-align:center; }
+</style>
+</head>
+<body>
+  <header>
+    <h1><span class="tag">AVYUKTA</span> Admin <span class="sub">· Face Enrollment</span></h1>
+    <a href="/">← Live dashboard</a>
+  </header>
+
+  <div class="wrap">
+    <div id="msg" class="msg"></div>
+
+    <div class="toolbar">
+      <div class="searchbox">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" id="search" placeholder="Search name, user ID or department…" />
+      </div>
+      <span class="summary" id="summary">loading…</span>
+      <select id="pageSize" title="Rows per page">
+        <option value="10">10 / page</option>
+        <option value="15" selected>15 / page</option>
+        <option value="25">25 / page</option>
+        <option value="50">50 / page</option>
+        <option value="9999">Show all</option>
+      </select>
+      <button class="ghost" id="refresh">↻ Refresh from CRM</button>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead><tr>
+          <th>Employee</th><th>Department</th><th>Photos</th><th style="width:340px">Upload face photos</th>
+        </tr></thead>
+        <tbody id="rows"><tr><td colspan="4" class="empty">loading roster…</td></tr></tbody>
+      </table>
+      <div class="pager" id="pager"></div>
+    </div>
+  </div>
+
+<script>
+let ALL = [];
+let page = 1;
+let pageSize = 15;
+const msg = document.getElementById('msg');
+const rowsEl = document.getElementById('rows');
+const pagerEl = document.getElementById('pager');
+
+function flash(t, ok=true){ msg.className='msg '+(ok?'ok':'err'); msg.textContent=t;
+  clearTimeout(flash._t); flash._t=setTimeout(()=>{ msg.className='msg'; }, 7000); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function initials(n){ return (n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase(); }
+
+function filtered(){
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  if(!q) return ALL;
+  return ALL.filter(u =>
+    (u.name||'').toLowerCase().includes(q) ||
+    (u.user_id||'').toLowerCase().includes(q) ||
+    (u.department||'').toLowerCase().includes(q));
+}
+
+async function load(force){
+  const r = await fetch('/api/crm_users' + (force?'?force=1':''));
+  if(!r.ok){ flash('Failed to load CRM roster ('+r.status+')', false);
+    rowsEl.innerHTML='<tr><td colspan="4" class="empty">could not load</td></tr>'; return; }
+  const d = await r.json();
+  ALL = d.users || [];
+  document.getElementById('summary').innerHTML =
+    `Enrolled <b>${d.enrolled_count}</b> of <b>${d.count}</b> employees`;
+  render();
+}
+
+function render(){
+  const list = filtered();
+  const total = list.length;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  if(page > pages) page = pages;
+  const start = (page-1)*pageSize;
+  const slice = list.slice(start, start + pageSize);
+
+  if(!total){ rowsEl.innerHTML='<tr><td colspan="4" class="empty">no matches</td></tr>'; pagerEl.innerHTML=''; return; }
+
+  rowsEl.innerHTML = slice.map(u => {
+    const av = u.image_url
+      ? `<img class="av" src="${esc(u.image_url)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'av ph',textContent:'${initials(u.name)}'}))" />`
+      : `<div class="av ph">${initials(u.name)}</div>`;
+    const cnt = u.photo_count>0 ? `<span class="count has">${u.photo_count}</span>`
+                                : `<span class="count zero">0</span>`;
+    const rm = u.photo_count>0 ? `<button class="danger rm">Remove</button>` : '';
+    return `<tr data-id="${esc(u.user_id)}">
+      <td><div class="who">${av}<div class="nm"><span class="dot ${u.is_logged_in?'on':''}"></span>${esc(u.name)}<span class="uid">${esc(u.user_id)}</span></div></div></td>
+      <td class="dept">${esc(u.department||'—')}</td>
+      <td>${cnt}</td>
+      <td><div class="actions">
+        <label class="filebtn">Choose<input type="file" accept="image/*" multiple class="files" hidden></label>
+        <span class="fname">no file</span>
+        <button class="primary up">Upload</button>
+        <button class="ghost link">🔗 Link</button>
+        ${rm}
+      </div></td>
+    </tr>`;
+  }).join('');
+
+  rowsEl.querySelectorAll('tr[data-id]').forEach(tr=>{
+    const id = tr.getAttribute('data-id');
+    const files = tr.querySelector('.files');
+    files.onchange = ()=>{ tr.querySelector('.fname').textContent =
+      files.files.length ? files.files.length+' file'+(files.files.length>1?'s':'') : 'no file'; };
+    tr.querySelector('.up').onclick = ()=>upload(id, tr);
+    tr.querySelector('.link').onclick = ()=>copyLink(id);
+    const rmb = tr.querySelector('.rm'); if(rmb) rmb.onclick = ()=>removePhotos(id);
+  });
+
+  renderPager(total, pages, start, slice.length);
+}
+
+function renderPager(total, pages, start, shown){
+  const from = total ? start+1 : 0;
+  const to = start + shown;
+  let nums = '';
+  const win = 2;
+  for(let p=1; p<=pages; p++){
+    if(p===1 || p===pages || (p>=page-win && p<=page+win)){
+      nums += `<button class="pg ${p===page?'active':''}" data-p="${p}">${p}</button>`;
+    } else if(p===page-win-1 || p===page+win+1){
+      nums += `<span class="pg" style="border:none;background:none">…</span>`;
+    }
+  }
+  pagerEl.innerHTML = `
+    <button class="pg" data-p="prev" ${page<=1?'disabled':''}>‹ Prev</button>
+    <div class="pages">${nums}</div>
+    <button class="pg" data-p="next" ${page>=pages?'disabled':''}>Next ›</button>
+    <div class="right">Showing <b>${from}–${to}</b> of <b>${total}</b></div>`;
+  pagerEl.querySelectorAll('button[data-p]').forEach(b=>{
+    b.onclick = ()=>{
+      const v=b.getAttribute('data-p');
+      if(v==='prev') page=Math.max(1,page-1);
+      else if(v==='next') page=Math.min(pages,page+1);
+      else page=+v;
+      render(); window.scrollTo({top:0,behavior:'smooth'});
+    };
+  });
+}
+
+async function upload(id, tr){
+  const input = tr.querySelector('.files');
+  if(!input.files.length){ flash('Choose at least one photo first', false); return; }
+  const btn = tr.querySelector('.up'); btn.disabled=true; btn.textContent='Uploading…';
+  const fd = new FormData();
+  for(const f of input.files) fd.append('files', f);
+  const r = await fetch('/api/users/'+encodeURIComponent(id)+'/photos', {method:'POST', body:fd});
+  btn.disabled=false; btn.textContent='Upload';
+  if(r.ok){
+    const d = await r.json();
+    const failed = (d.results||[]).filter(x=>!x.ok);
+    let t = `${id}: added ${d.added} photo(s), total ${d.photo_count}.`;
+    if(failed.length) t += ' Skipped: ' + failed.map(x=>esc(x.file)+' ('+x.reason+')').join(', ');
+    flash(t, failed.length===0); load();
+  } else { flash('Upload failed: '+(await r.text()), false); }
+}
+
+async function copyLink(id){
+  const r = await fetch('/api/users/'+encodeURIComponent(id)+'/link', {method:'POST'});
+  if(!r.ok){ flash('Could not create link: '+(await r.text()), false); return; }
+  const d = await r.json();
+  const url = location.origin + d.path;
+  try { await navigator.clipboard.writeText(url); flash('Personal upload link copied — send it to '+id+':  '+url); }
+  catch { prompt('Copy this personal upload link for '+id+':', url); }
+}
+
+async function removePhotos(id){
+  if(!confirm('Remove all enrolled photos for '+id+'?')) return;
+  const r = await fetch('/api/users/'+encodeURIComponent(id), {method:'DELETE'});
+  if(r.ok){ flash('Removed enrollment for '+id); load(); }
+  else { flash('Remove failed: '+(await r.text()), false); }
+}
+
+document.getElementById('search').oninput = ()=>{ page=1; render(); };
+document.getElementById('pageSize').onchange = (e)=>{ pageSize=+e.target.value; page=1; render(); };
+document.getElementById('refresh').onclick = ()=>load(true);
+load();
+</script>
+</body>
+</html>

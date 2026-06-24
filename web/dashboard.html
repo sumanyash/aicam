@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Avyukta Command Center</title>
+<style>
+  :root {
+    --bg: #0a0e14; --panel: #121823; --panel2: #1a2230; --line: #243042;
+    --txt: #e6edf3; --dim: #8b9bb0; --green: #2ecc71; --red: #e74c3c;
+    --amber: #f1c40f; --accent: #3aa0ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--txt);
+         font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 18px;
+           background: linear-gradient(90deg, #0d1320, #121b2c); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; margin: 0; letter-spacing: .5px; }
+  header .tag { color: var(--accent); font-weight: 600; }
+  header select { background: var(--panel2); color: var(--txt); border: 1px solid var(--line);
+                  border-radius: 7px; padding: 6px 9px; font-size: 13px; }
+  header .right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+  header .conn { font-size: 12px; color: var(--dim); }
+  header a { color: var(--accent); text-decoration: none; font-size: 13px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--dim); }
+  .dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .dot.connecting, .dot.reconnecting { background: var(--amber); }
+  .dot.down { background: var(--red); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+          gap: 14px; padding: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .card .head { display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+                background: var(--panel2); border-bottom: 1px solid var(--line); }
+  .card .head .loc { font-weight: 600; }
+  .card .head .ch { color: var(--dim); font-size: 12px; }
+  .card .head .st { margin-left: auto; font-size: 12px; color: var(--dim); text-transform: capitalize; }
+  .frame { position: relative; background: #000; aspect-ratio: 16 / 10; cursor: zoom-in; }
+  .frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .frame .noimg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+                  color: var(--dim); font-size: 13px; text-align: center; padding: 16px; }
+  .frame .expand { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.55);
+                   color: #fff; border: 1px solid rgba(255,255,255,.2); border-radius: 6px;
+                   padding: 3px 8px; font-size: 12px; opacity: 0; transition: opacity .15s; }
+  .frame:hover .expand { opacity: 1; }
+  .people { padding: 8px 12px 12px; }
+  .people .empty { color: var(--dim); font-size: 13px; padding: 6px 0; }
+  .person { border-top: 1px solid var(--line); padding: 8px 0; }
+  .person:first-child { border-top: none; }
+  .person .row1 { display: flex; align-items: center; gap: 8px; }
+  .person .name { font-weight: 600; }
+  .person .name.unknown { color: var(--dim); font-weight: 500; }
+  .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); }
+  .badge.in { color: var(--green); border-color: #1e6b43; background: #0f2419; }
+  .badge.out { color: var(--amber); border-color: #6b5a1e; background: #241f0f; }
+  .badge.na { color: var(--dim); }
+  .person .meta { color: var(--dim); font-size: 12px; margin-top: 3px; }
+  .person .meta b { color: var(--txt); font-weight: 600; }
+  .person .dist { margin-left: auto; color: var(--dim); font-size: 11px; }
+  footer { color: var(--dim); font-size: 11px; padding: 10px 18px; }
+
+  /* ---- focus / full-screen single-camera view ---- */
+  #focus { position: fixed; inset: 0; background: #000; z-index: 50; display: none; }
+  #focus.on { display: block; }
+  #focusImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  #focusMsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+              color: var(--dim); font-size: 15px; }
+  #focusBar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 12px;
+              padding: 10px 14px; background: linear-gradient(180deg, rgba(0,0,0,.75), rgba(0,0,0,0));
+              color: #fff; }
+  #focusBar .loc { font-weight: 600; font-size: 15px; }
+  #focusBar .st { color: #cdd7e3; font-size: 12px; text-transform: capitalize; }
+  #focusBar select { background: rgba(20,28,40,.9); color: #fff; border: 1px solid rgba(255,255,255,.25);
+                     border-radius: 7px; padding: 6px 9px; font-size: 13px; }
+  #focusBar .sp { margin-left: auto; }
+  #focusBar button { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.25);
+                     border-radius: 7px; padding: 6px 11px; font-size: 14px; cursor: pointer; }
+  #focusBar button:hover { background: rgba(255,255,255,.22); }
+  #focusPeople { position: absolute; left: 14px; bottom: 14px; max-width: 360px;
+                 background: rgba(10,14,20,.82); border: 1px solid var(--line); border-radius: 10px;
+                 padding: 8px 12px; backdrop-filter: blur(3px); }
+  #focusPeople.hide { display: none; }
+  .navedge { position: absolute; top: 50%; transform: translateY(-50%); z-index: 5;
+             background: rgba(0,0,0,.4); color: #fff; border: 1px solid rgba(255,255,255,.2);
+             font-size: 26px; width: 46px; height: 64px; border-radius: 8px; cursor: pointer; }
+  #navPrev { left: 12px; } #navNext { right: 12px; }
+</style>
+</head>
+<body>
+  <header>
+    <h1><span class="tag">AVYUKTA</span> Command Center</h1>
+    <select id="camPicker" title="Open a camera full-screen"><option value="">Focus camera…</option></select>
+    <div class="right">
+      <span class="conn"><span id="connDot" class="dot"></span> <span id="connTxt">connecting…</span></span>
+      <a href="/admin">Admin ⚙</a>
+    </div>
+  </header>
+  <div id="grid" class="grid"></div>
+  <footer>Click any camera (or use “Focus camera…”) to view it full-screen · ◀ ▶ to switch · Esc to exit</footer>
+
+  <!-- full-screen single-camera overlay -->
+  <div id="focus">
+    <img id="focusImg" alt="" hidden />
+    <div id="focusMsg"></div>
+    <div id="navPrev" class="navedge">‹</div>
+    <div id="navNext" class="navedge">›</div>
+    <div id="focusBar">
+      <span class="loc" id="focusLoc"></span>
+      <span class="st" id="focusSt"></span>
+      <span class="sp"></span>
+      <select id="focusSelect"></select>
+      <button id="btnPanel" title="Toggle info panel">ℹ</button>
+      <button id="btnFull" title="Fullscreen">⛶</button>
+      <button id="btnClose" title="Close (Esc)">✕</button>
+    </div>
+    <div id="focusPeople"></div>
+  </div>
+
+<script>
+const grid = document.getElementById('grid');
+const connDot = document.getElementById('connDot');
+const connTxt = document.getElementById('connTxt');
+const cards = new Map();    // channel -> DOM refs
+const LATEST = new Map();   // channel -> latest cam object
+let focusCh = null;         // channel currently in focus, or null
+let panelOn = true;
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function crmLine(crm){
+  if (!crm) return '';
+  if (crm.logged_in) {
+    let parts = [];
+    if (crm.activity) parts.push(`<b>${esc(crm.activity)}</b>`);
+    if (crm.task) parts.push(`${esc(crm.task)}`);
+    if (crm.project) parts.push(`Project: ${esc(crm.project)}`);
+    if (crm.login_time) parts.push(`Since ${esc(crm.login_time)}`);
+    if (crm.occupancy != null) parts.push(`Occupancy ${esc(crm.occupancy)}%`);
+    return parts.join(' · ');
+  }
+  if (crm.status === 'unmapped') return 'No CRM user_id mapped';
+  if (crm.status === 'unreachable') return 'CRM unreachable';
+  if (crm.error) return esc(crm.error);
+  return esc(crm.activity || crm.status || 'status unknown');
+}
+function crmBadge(crm){
+  if (!crm) return '<span class="badge na">no CRM</span>';
+  if (crm.logged_in) return '<span class="badge in">logged in</span>';
+  if (crm.status === 'not_logged_in') return '<span class="badge out">not logged in</span>';
+  return `<span class="badge na">${esc(crm.status || 'unknown')}</span>`;
+}
+function peopleHTML(cam){
+  const ppl = cam.people || [];
+  if (!ppl.length) return '<div class="empty">No faces detected.</div>';
+  return ppl.map(p => {
+    const unknown = p.name === 'unknown';
+    const line = crmLine(p.crm);
+    return `<div class="person">
+      <div class="row1">
+        <span class="name ${unknown?'unknown':''}">${esc(unknown?'Unknown':p.name)}</span>
+        ${unknown ? '' : crmBadge(p.crm)}
+        <span class="dist">d=${esc(p.distance)}</span>
+      </div>
+      ${line ? `<div class="meta">${line}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function ensureCard(cam){
+  if (cards.has(cam.channel)) return cards.get(cam.channel);
+  const root = document.createElement('div'); root.className = 'card';
+  root.innerHTML = `
+    <div class="head">
+      <span class="dot st-dot"></span>
+      <span class="loc"></span><span class="ch"></span>
+      <span class="st"></span>
+    </div>
+    <div class="frame"><img alt="" /><div class="noimg" hidden>waiting for stream…</div>
+      <div class="expand">⛶ Full screen</div></div>
+    <div class="people"></div>`;
+  grid.appendChild(root);
+  const obj = {
+    root, dot: root.querySelector('.st-dot'), loc: root.querySelector('.loc'),
+    chn: root.querySelector('.ch'), st: root.querySelector('.st'),
+    img: root.querySelector('img'), noimg: root.querySelector('.noimg'),
+    frame: root.querySelector('.frame'), people: root.querySelector('.people'),
+  };
+  obj.frame.addEventListener('click', () => openFocus(cam.channel));
+  cards.set(cam.channel, obj);
+  return obj;
+}
+
+function renderCam(cam){
+  const c = ensureCard(cam);
+  c.loc.textContent = cam.location || ('Channel ' + cam.channel);
+  c.chn.textContent = 'CH ' + cam.channel;
+  const stat = cam.camera_status || 'unknown';
+  c.st.textContent = stat + (cam.camera_detail ? ' — ' + cam.camera_detail : '');
+  c.dot.className = 'dot st-dot ' + stat;
+  if (stat === 'live') {
+    c.img.src = `/snapshot/${cam.channel}?t=${Date.now()}`;
+    c.img.hidden = false; c.noimg.hidden = true;
+  } else {
+    c.noimg.textContent = `${stat}${cam.camera_detail ? ' — ' + cam.camera_detail : '…'}`;
+    c.noimg.hidden = false;
+  }
+  c.people.innerHTML = peopleHTML(cam);
+}
+
+/* ---- focus mode ---- */
+const focusEl = document.getElementById('focus');
+const focusImg = document.getElementById('focusImg');
+const focusMsg = document.getElementById('focusMsg');
+const focusLoc = document.getElementById('focusLoc');
+const focusSt  = document.getElementById('focusSt');
+const focusSelect = document.getElementById('focusSelect');
+const focusPeople = document.getElementById('focusPeople');
+
+function sortedChannels(){ return [...LATEST.keys()].sort((a,b)=>a-b); }
+
+function openFocus(ch){
+  focusCh = ch; focusEl.classList.add('on');
+  renderFocus();
+}
+function closeFocus(){
+  focusCh = null; focusEl.classList.remove('on');
+  if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+}
+function stepFocus(d){
+  const chs = sortedChannels(); if (!chs.length) return;
+  let i = chs.indexOf(focusCh); if (i < 0) i = 0;
+  focusCh = chs[(i + d + chs.length) % chs.length];
+  renderFocus();
+}
+function renderFocus(){
+  if (focusCh == null) return;
+  const cam = LATEST.get(focusCh); if (!cam) return;
+  focusLoc.textContent = (cam.location || ('Channel ' + cam.channel)) + '  ·  CH ' + cam.channel;
+  const stat = cam.camera_status || 'unknown';
+  focusSt.textContent = stat + (cam.camera_detail ? ' — ' + cam.camera_detail : '');
+  if (stat === 'live') {
+    focusImg.src = `/snapshot/${cam.channel}?t=${Date.now()}`;
+    focusImg.hidden = false; focusMsg.textContent = '';
+  } else {
+    focusImg.hidden = true;
+    focusMsg.textContent = `${cam.location || 'Channel ' + cam.channel} — ${stat}${cam.camera_detail ? ' (' + cam.camera_detail + ')' : ''}`;
+  }
+  focusPeople.innerHTML = peopleHTML(cam);
+  focusPeople.classList.toggle('hide', !panelOn);
+  if (focusSelect.value !== String(focusCh)) focusSelect.value = String(focusCh);
+}
+
+function refreshPickers(){
+  const chs = sortedChannels();
+  const sig = chs.join(',');
+  if (refreshPickers._sig === sig) return;
+  refreshPickers._sig = sig;
+  const picker = document.getElementById('camPicker');
+  const optsHead = '<option value="">Focus camera…</option>';
+  const opts = chs.map(ch => {
+    const cam = LATEST.get(ch);
+    return `<option value="${ch}">CH ${ch} — ${esc(cam.location || ('Channel '+ch))}</option>`;
+  }).join('');
+  picker.innerHTML = optsHead + opts;
+  focusSelect.innerHTML = opts;
+  if (focusCh != null) focusSelect.value = String(focusCh);
+}
+
+document.getElementById('camPicker').onchange = (e)=>{ if (e.target.value) { openFocus(+e.target.value); e.target.value=''; } };
+focusSelect.onchange = (e)=> openFocus(+e.target.value);
+document.getElementById('btnClose').onclick = closeFocus;
+document.getElementById('btnPanel').onclick = ()=>{ panelOn = !panelOn; renderFocus(); };
+document.getElementById('btnFull').onclick = ()=>{
+  if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  else focusEl.requestFullscreen().catch(()=>{});
+};
+document.getElementById('navPrev').onclick = ()=>stepFocus(-1);
+document.getElementById('navNext').onclick = ()=>stepFocus(1);
+document.addEventListener('keydown', (e)=>{
+  if (focusCh == null) return;
+  if (e.key === 'Escape') closeFocus();
+  else if (e.key === 'ArrowLeft') stepFocus(-1);
+  else if (e.key === 'ArrowRight') stepFocus(1);
+});
+
+/* ---- websocket ---- */
+function setConn(ok){
+  connDot.className = 'dot ' + (ok ? 'live' : 'down');
+  connTxt.textContent = ok ? 'connected' : 'disconnected — retrying';
+}
+function connect(){
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const sock = new WebSocket(`${proto}://${location.host}/ws`);
+  sock.onopen = () => setConn(true);
+  sock.onclose = () => { setConn(false); setTimeout(connect, 2000); };
+  sock.onerror = () => sock.close();
+  sock.onmessage = (ev) => {
+    let data; try { data = JSON.parse(ev.data); } catch { return; }
+    (data.cameras || []).forEach(cam => { LATEST.set(cam.channel, cam); renderCam(cam); });
+    refreshPickers();
+    if (focusCh != null) renderFocus();
+  };
+}
+connect();
+</script>
+</body>
+</html>
